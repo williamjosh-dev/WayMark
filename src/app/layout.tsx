@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./global.css";
 
 export const metadata: Metadata = {
-  title: "Waymark | Quiet city walks",
-  description: "Find quieter walking routes to places around your city.",
+  title: "Waymark | Walk, drive, or cycle",
+  description: "Compare walking, driving, and cycling routes around your city.",
 };
 
 export default function RootLayout({

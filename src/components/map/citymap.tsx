@@ -12,7 +12,7 @@ import { setWorkerUrl } from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
 import { LocateFixed, MapPin } from "lucide-react";
 import type { Coordinates } from "../../lib/places";
-import type { WalkingRoute } from "../../lib/routing";
+import type { TravelMode, TravelRoute } from "../../lib/routing";
 
 setWorkerUrl(
   new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
@@ -21,8 +21,9 @@ setWorkerUrl(
 interface CityMapProps {
   origin: Coordinates | null;
   destination: Coordinates | null;
-  route: WalkingRoute | null;
+  route: TravelRoute | null;
   mapStyle: StyleSpecification;
+  travelMode: TravelMode;
 }
 
 export default function CityMap({
@@ -30,6 +31,7 @@ export default function CityMap({
   destination,
   route,
   mapStyle,
+  travelMode,
 }: CityMapProps) {
   const mapRef = useRef<MapRef>(null);
 
@@ -79,9 +81,12 @@ export default function CityMap({
         <div className="map-empty-pattern" />
         <div className="map-empty-card">
           <span className="map-empty-icon"><LocateFixed size={21} /></span>
-          <p className="map-empty-overline">YOUR WALK STARTS HERE</p>
+          <p className="map-empty-overline">YOUR JOURNEY STARTS HERE</p>
           <h2>Choose a starting point</h2>
-          <p>Use your current location or choose a city to see its real streets and walking routes.</p>
+          <p>
+            Use your current location or choose a city to see routes for your{" "}
+            {travelMode === "walk" ? "walk" : travelMode === "drive" ? "drive" : "ride"}.
+          </p>
         </div>
       </div>
     );

@@ -1,6 +1,8 @@
 import type { Coordinates } from "./places";
 
-export interface WalkingRoute {
+export type TravelMode = "walk" | "drive" | "cycle";
+
+export interface TravelRoute {
   id: string;
   name: string;
   note: string;
@@ -11,7 +13,7 @@ export interface WalkingRoute {
   quietEstimateUnavailable?: boolean;
 }
 
-type RouteCandidate = Omit<WalkingRoute, "name" | "note" | "isFastest">;
+type RouteCandidate = Omit<TravelRoute, "name" | "note" | "isFastest">;
 
 interface ValhallaTrip {
   summary?: {
@@ -32,7 +34,7 @@ interface ValhallaResponse {
   error?: string;
 }
 
-export function formatWalkDuration(seconds: number): string {
+export function formatDuration(seconds: number): string {
   const totalMinutes = Math.max(1, Math.round(seconds / 60));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -54,15 +56,15 @@ async function fetchValhallaRoute(request: object): Promise<ValhallaResponse> {
     });
   } catch {
     if (controller.signal.aborted) {
-      throw new Error("Walking route calculation timed out. Please try again.");
+      throw new Error("Route calculation timed out. Please try again.");
     }
-    throw new Error("Could not reach the walking route service. Please try again.");
+    throw new Error("Could not reach the route service. Please try again.");
   } finally {
     clearTimeout(timeout);
   }
 
   if (!response.ok) {
-    throw new Error(`Walking route calculation failed (${response.status}).`);
+    throw new Error(`Route calculation failed (${response.status}).`);
   }
 
   const data = (await response.json()) as ValhallaResponse;
@@ -140,34 +142,39 @@ function isValhallaTrip(value: unknown): value is ValhallaTrip {
   );
 }
 
-export async function calculateWalkingRoutes(
+export async function calculateRoutes(
   origin: Coordinates,
   destination: Coordinates,
-): Promise<WalkingRoute[]> {
+  mode: TravelMode,
+): Promise<TravelRoute[]> {
   const baseRequest = {
     locations: [
       { lat: origin.latitude, lon: origin.longitude, type: "break" },
       { lat: destination.latitude, lon: destination.longitude, type: "break" },
     ],
-    costing: "pedestrian",
+    costing: mode === "walk" ? "pedestrian" : mode === "drive" ? "auto" : "bicycle",
     alternates: 2,
     directions_options: { units: "kilometers" },
   };
-  const quietRequest = {
-    ...baseRequest,
-    alternates: 0,
-    costing_options: {
-      pedestrian: {
-        use_living_streets: 1,
-      },
-    },
-  };
+  const quietRequest = mode === "walk"
+    ? {
+        ...baseRequest,
+        alternates: 0,
+        costing_options: {
+          pedestrian: {
+            use_living_streets: 1,
+          },
+        },
+      }
+    : null;
   const [data, quietResult] = await Promise.all([
     fetchValhallaRoute(baseRequest),
-    fetchValhallaRoute(quietRequest).then(
-      (quietData) => ({ quietData }),
-      (error: unknown) => ({ error }),
-    ),
+    quietRequest
+      ? fetchValhallaRoute(quietRequest).then(
+          (quietData) => ({ quietData }),
+          (error: unknown) => ({ error }),
+        )
+      : Promise.resolve(null),
   ]);
 
   const candidates = [
@@ -186,7 +193,7 @@ export async function calculateWalkingRoutes(
     if (distanceMeters <= 0 || durationSeconds <= 0) return validRoutes;
 
     validRoutes.push({
-      id: `walk-${index}`,
+      id: `${mode}-${index}`,
       distanceMeters,
       durationSeconds,
       coordinates,
@@ -195,44 +202,52 @@ export async function calculateWalkingRoutes(
   }, []);
 
   if (!routes.length) {
-    throw new Error("No walking routes were found between those places.");
+    throw new Error("No routes were found between those places.");
   }
 
-  let quietEstimateUnavailable = "error" in quietResult;
-  if ("error" in quietResult) {
-    console.warn("Could not compare a living-street route:", quietResult.error);
-  } else {
-    try {
-      const { quietData } = quietResult;
-      const quietTrip = [quietData.trip, ...(quietData.alternates ?? [])
-        .map((alternate) => "trip" in alternate ? alternate.trip : alternate)]
-        .find(isValhallaTrip);
+  let quietEstimateUnavailable = false;
+  if (mode === "walk" && quietResult) {
+    quietEstimateUnavailable = "error" in quietResult;
+    if ("error" in quietResult) {
+      console.warn("Could not compare a living-street route:", quietResult.error);
+    } else {
+      try {
+        const { quietData } = quietResult;
+        const quietTrip = [
+          quietData.trip,
+          ...(quietData.alternates ?? []).map((alternate) =>
+            "trip" in alternate ? alternate.trip : alternate,
+          ),
+        ].find(isValhallaTrip);
 
-      if (!quietTrip) {
-        quietEstimateUnavailable = true;
-      } else {
-        const coordinates = getRouteCoordinates(quietTrip);
-        const geometryKey = (points: [number, number][]) =>
-          points.map(([longitude, latitude]) => `${longitude.toFixed(5)},${latitude.toFixed(5)}`).join(";");
-        const quietGeometry = geometryKey(coordinates);
-        const duplicatesExisting = routes.some(
-          (route) => geometryKey(route.coordinates) === quietGeometry,
-        );
-        const distanceMeters = Math.round((quietTrip.summary?.length ?? 0) * 1000);
-        const durationSeconds = Math.round(quietTrip.summary?.time ?? 0);
+        if (!quietTrip) {
+          quietEstimateUnavailable = true;
+        } else {
+          const coordinates = getRouteCoordinates(quietTrip);
+          const geometryKey = (points: [number, number][]) =>
+            points
+              .map(([longitude, latitude]) => `${longitude.toFixed(5)},${latitude.toFixed(5)}`)
+              .join(";");
+          const quietGeometry = geometryKey(coordinates);
+          const duplicatesExisting = routes.some(
+            (route) => geometryKey(route.coordinates) === quietGeometry,
+          );
+          const distanceMeters = Math.round((quietTrip.summary?.length ?? 0) * 1000);
+          const durationSeconds = Math.round(quietTrip.summary?.time ?? 0);
 
-        if (!duplicatesExisting && coordinates.length >= 2 && distanceMeters > 0 && durationSeconds > 0) {
-          routes.push({
-            id: "walk-quieter",
-            distanceMeters,
-            durationSeconds,
-            coordinates,
-          });
+          if (!duplicatesExisting && coordinates.length >= 2 && distanceMeters > 0 && durationSeconds > 0) {
+            routes.push({
+              id: "walk-quieter",
+              distanceMeters,
+              durationSeconds,
+              coordinates,
+            });
+          }
         }
+      } catch (error) {
+        quietEstimateUnavailable = true;
+        console.warn("Could not compare a living-street route:", error);
       }
-    } catch (error) {
-      quietEstimateUnavailable = true;
-      console.warn("Could not compare a living-street route:", error);
     }
   }
 
@@ -257,7 +272,7 @@ export async function calculateWalkingRoutes(
     const distanceDifference = route.distanceMeters - fastest.distanceMeters;
     const formattedDistanceDifference = `${Math.abs(distanceDifference)} m`;
     const timeDifference =
-      extraMinutes === 0 ? "About the same time" : `${formatWalkDuration(extraMinutes * 60)} longer`;
+      extraMinutes === 0 ? "About the same time" : `${formatDuration(extraMinutes * 60)} longer`;
     const alternativeIndex = alternatives.findIndex(
       (alternative) => alternative.id === route.id,
     );
@@ -316,13 +331,13 @@ export async function calculateWalkingRoutes(
       distanceDifference > 0
         ? "A longer way there"
         : distanceDifference < 0
-          ? "A slower, shorter walk"
+          ? "A slower, shorter route"
           : "A different way there";
     const distanceNote =
       distanceDifference > 0
         ? `${timeDifference} · ${formattedDistanceDifference} farther than the fastest`
         : distanceDifference < 0
-          ? `${timeDifference} · saves ${formattedDistanceDifference} of walking`
+        ? `${timeDifference} · saves ${formattedDistanceDifference}`
           : `${timeDifference} · about the same distance`;
 
     return {

@@ -6,7 +6,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { StyleSpecification } from "maplibre-gl";
 import {
   ArrowRight,
+  Bike,
   BriefcaseBusiness,
+  CarFront,
   Check,
   Clock3,
   Coffee,
@@ -27,8 +29,8 @@ import { reverseGeocode, searchPlaces } from "../lib/places";
 import type { Coordinates, PlaceResult } from "../lib/places";
 import { searchNearbyPlaces } from "../lib/OverPass";
 import type { PlaceCategory } from "../lib/OverPass";
-import { calculateWalkingRoutes, formatWalkDuration } from "../lib/routing";
-import type { WalkingRoute } from "../lib/routing";
+import { calculateRoutes, formatDuration } from "../lib/routing";
+import type { TravelMode, TravelRoute } from "../lib/routing";
 import CityMap from "../components/map/citymap";
 
 type SearchTarget = "origin" | "destination";
@@ -73,6 +75,17 @@ const destinationTypes = [
   { label: "Coffee", value: "cafe", Icon: Coffee },
   { label: "Work", value: "office", Icon: BriefcaseBusiness },
 ] as const satisfies readonly { label: string; value: PlaceCategory; Icon: typeof TreePine }[];
+
+const travelModes = [
+  { value: "walk", label: "Walk", Icon: Footprints, routeLabel: "walking" },
+  { value: "drive", label: "Car", Icon: CarFront, routeLabel: "driving" },
+  { value: "cycle", label: "Cycle", Icon: Bike, routeLabel: "cycling" },
+] as const satisfies readonly {
+  value: TravelMode;
+  label: string;
+  Icon: typeof Footprints;
+  routeLabel: string;
+}[];
 
 const destinationCategoryAliases: Record<PlaceCategory, string[]> = {
   park: ["park", "parks", "garden", "gardens"],
@@ -131,7 +144,8 @@ export default function Home() {
   const [searchTarget, setSearchTarget] = useState<SearchTarget | null>(null);
   const [searchResults, setSearchResults] = useState<PlaceResult[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState("");
-  const [routes, setRoutes] = useState<WalkingRoute[]>([]);
+  const [routes, setRoutes] = useState<TravelRoute[]>([]);
+  const [travelMode, setTravelMode] = useState<TravelMode>("walk");
   const [mapStyle, setMapStyle] = useState<StyleSpecification>(() => createMapStyle());
   const [mapStyleError, setMapStyleError] = useState("");
   const [isLocating, setIsLocating] = useState(false);
@@ -144,6 +158,7 @@ export default function Home() {
 
   const activeRoute =
     routes.find((route) => route.id === selectedRouteId) ?? routes[0] ?? null;
+  const activeTravelMode = travelModes.find((mode) => mode.value === travelMode)!;
 
   useEffect(() => {
     if (!mapTilerKey) return;
@@ -205,7 +220,7 @@ export default function Home() {
         setSelectedRouteId("");
         setOtherCityOpen(false);
         setIsLocating(false);
-        setStatusMessage("Starting point set. Add a destination to calculate your walk.");
+        setStatusMessage("Starting point set. Add a destination to find a route.");
 
         void reverseGeocode(coordinates)
           .then((label) => {
@@ -313,7 +328,11 @@ export default function Home() {
     }
   }
 
-  async function calculateRoute(from: SelectedPlace, to: SelectedPlace) {
+  async function calculateRoute(
+    from: SelectedPlace,
+    to: SelectedPlace,
+    mode: TravelMode = travelMode,
+  ) {
     const requestId = ++routeRequestId.current;
     setIsCalculating(true);
     setRouteError("");
@@ -323,18 +342,18 @@ export default function Home() {
     setSelectedRouteId("");
 
     try {
-      const foundRoutes = await calculateWalkingRoutes(from, to);
+      const foundRoutes = await calculateRoutes(from, to, mode);
       if (requestId !== routeRequestId.current) return;
       setRoutes(foundRoutes);
       setSelectedRouteId(foundRoutes[0].id);
-      setStatusMessage(`${foundRoutes.length} walking route${foundRoutes.length === 1 ? "" : "s"} found.`);
+      setStatusMessage(`${foundRoutes.length} route${foundRoutes.length === 1 ? "" : "s"} found.`);
     } catch (error) {
       if (requestId !== routeRequestId.current) return;
       console.error("Walking route calculation failed:", error);
       setRouteError(
-        error instanceof Error && error.message.includes("No walking routes were found")
-          ? "We couldn't find a walk between those places. Try moving either point to a nearby street."
-          : "We couldn't calculate that walk just now. Please try again in a moment.",
+        error instanceof Error && error.message.includes("No routes were found")
+          ? "We couldn't find a route between those places. Try moving either point to a nearby street."
+          : "We couldn't calculate that route just now. Please try again in a moment.",
       );
     } finally {
       if (requestId === routeRequestId.current) setIsCalculating(false);
@@ -368,7 +387,7 @@ export default function Home() {
       setOtherCityOpen(false);
       setStatusMessage(
         destination
-          ? "Starting city selected. Calculating your walking route…"
+          ? "Starting point selected. Calculating your route…"
           : "Starting city selected. Now choose a destination.",
       );
       if (destination) void calculateRoute(selected, destination);
@@ -379,8 +398,8 @@ export default function Home() {
     setDestinationQuery(selected.label);
     setStatusMessage(
       origin
-        ? "Destination selected. Calculating your walking route…"
-        : "Destination selected. Choose your starting point to calculate a walk.",
+        ? "Destination selected. Calculating your route…"
+        : "Destination selected. Choose your starting point to calculate a route.",
     );
     if (origin) void calculateRoute(origin, selected);
   }
@@ -428,6 +447,17 @@ export default function Home() {
     searchDestination(destinationQuery);
   }
 
+  function handleTravelModeChange(mode: TravelMode) {
+    if (mode === travelMode) return;
+    setTravelMode(mode);
+    setRoutes([]);
+    setSelectedRouteId("");
+    setRouteError("");
+    setSearchError("");
+    setStatusMessage("");
+    if (origin && destination) void calculateRoute(origin, destination, mode);
+  }
+
   return (
     <main className="waymark-app">
       <header className="app-header">
@@ -445,17 +475,39 @@ export default function Home() {
           <span>{origin ? origin.label : "Choose where to start"}</span>
         </div>
 
-        <span className="walk-mode"><Footprints size={14} /> WALK MODE</span>
+        <span className="travel-mode-badge" aria-label={`${activeTravelMode.label} travel mode`}>
+          <activeTravelMode.Icon size={14} /> {activeTravelMode.label.toUpperCase()} MODE
+        </span>
       </header>
 
       <div className="planner-layout">
         <aside className="planner-sidebar">
           <div className="sidebar-intro">
-            <p className="overline"><Footprints size={13} /> WALK AT YOUR OWN PACE</p>
-            <h1>A calmer way<br />to <em>get there.</em></h1>
+            <p className="overline"><activeTravelMode.Icon size={13} /> PLAN YOUR ROUTE</p>
+            <h1>{travelMode === "walk" ? "A calmer way" : "A better way"}<br />to <em>get there.</em></h1>
             <p className="intro-copy">
-              Tell us where you’re starting and where you’re headed. We’ll find a walk that takes the quieter streets.
+              {travelMode === "walk"
+                ? "Choose where you're starting and headed. We'll find route options, including one that may prefer mapped living streets."
+                : `Choose where you're starting and headed. We'll find ${activeTravelMode.routeLabel} route options for your trip.`}
             </p>
+          </div>
+
+          <div className="travel-mode-picker" role="group" aria-label="Choose how to travel">
+            <span className="field-label">HOW ARE YOU TRAVELLING?</span>
+            <div className="travel-mode-options">
+              {travelModes.map(({ value, label, Icon }) => (
+                <button
+                  className={`travel-mode-option${travelMode === value ? " active" : ""}`}
+                  key={value}
+                  type="button"
+                  aria-pressed={travelMode === value}
+                  onClick={() => handleTravelModeChange(value)}
+                >
+                  <Icon size={15} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           <section className="start-section" aria-labelledby="start-title">
@@ -675,7 +727,7 @@ export default function Home() {
             disabled={isCalculating || isLocating || isSearching}
           >
             {isCalculating ? <LoaderCircle size={16} className="spin" /> : <RouteIcon size={16} />}
-            <span>{isCalculating ? "Looking for routes…" : "Find walking routes"}</span>
+            <span>{isCalculating ? "Looking for routes…" : `Find ${activeTravelMode.routeLabel} routes`}</span>
             {!isCalculating && <ArrowRight size={16} className="button-arrow" />}
           </button>
 
@@ -690,14 +742,18 @@ export default function Home() {
           <section className="route-results" aria-labelledby="route-results-title">
             <div className="route-results-heading">
               <div>
-                <p className="overline results-overline">YOUR WALK</p>
-                <h2 id="route-results-title">{routes.length ? "Pick the walk that suits you" : "Your route options will appear here"}</h2>
+                <p className="overline results-overline">YOUR ROUTE</p>
+                <h2 id="route-results-title">{routes.length ? "Choose a route" : "Your route options will appear here"}</h2>
               </div>
               {routes.length > 0 && <span className="route-count">{routes.length} option{routes.length === 1 ? "" : "s"}</span>}
             </div>
 
             {routes.length > 0 ? (
-              <div className="route-options" role="radiogroup" aria-label="Walking route options">
+              <div
+                className="route-options"
+                role="radiogroup"
+                aria-label={`${activeTravelMode.label} route options`}
+              >
                 {routes.map((route) => {
                   const isSelected = route.id === activeRoute?.id;
                   return (
@@ -710,14 +766,14 @@ export default function Home() {
                       onClick={() => setSelectedRouteId(route.id)}
                     >
                       <span className={`route-option-icon${route.isFastest ? " fastest" : ""}`}>
-                        {route.isFastest ? <Navigation size={16} /> : <TreePine size={17} />}
+                        {route.isFastest ? <Navigation size={16} /> : <activeTravelMode.Icon size={17} />}
                       </span>
                       <span className="route-option-main">
                         <span className="route-option-title"><strong>{route.name}</strong></span>
                         <span className="route-option-note">{route.note}</span>
                       </span>
                       <span className="route-option-meta">
-                        <strong>{formatWalkDuration(route.durationSeconds)}</strong>
+                        <strong>{formatDuration(route.durationSeconds)}</strong>
                         <span>{formatDistance(route.distanceMeters)}</span>
                       </span>
                       <span className="route-selected-check">{isSelected && <Check size={12} />}</span>
@@ -727,53 +783,56 @@ export default function Home() {
               </div>
             ) : (
               <p className="routes-empty-copy">
-                Add a starting point and destination to see the available walking routes.
+                Add a starting point and destination to see available routes.
               </p>
             )}
           </section>
 
-          <div className="quietness-note">
-            <span className="quietness-icon"><ShieldCheck size={15} /></span>
-            <p>
-              <strong>Quieter streets are an estimate.</strong><br />
-              {routes.some((route) => route.quietEstimateUnavailable)
-                ? "We couldn't check the local-street option; live traffic isn't available."
-                : routes.some((route) => route.id === "walk-quieter")
-                  ? "It prefers OpenStreetMap living streets, not live traffic or noise data."
-                  : "No distinct living-street route showed up; live traffic isn't available."}
-            </p>
-          </div>
+          {travelMode === "walk" && (
+            <div className="quietness-note">
+              <span className="quietness-icon"><ShieldCheck size={15} /></span>
+              <p>
+                <strong>Quieter streets are an estimate.</strong><br />
+                {routes.some((route) => route.quietEstimateUnavailable)
+                  ? "We couldn't check the local-street option; live traffic isn't available."
+                  : routes.some((route) => route.id === "walk-quieter")
+                    ? "It prefers OpenStreetMap living streets, not live traffic or noise data."
+                    : "No distinct living-street route showed up; live traffic isn't available."}
+              </p>
+            </div>
+          )}
 
           <p className="privacy-note">
-            Esri provides imagery; MapTiler provides street labels. Nominatim and Overpass search OpenStreetMap data, and Valhalla plans walking routes. Your chosen location is sent to these services for search and routing; Waymark does not save it.
+            Esri provides imagery; MapTiler provides street labels. Nominatim and Overpass search OpenStreetMap data, and Valhalla calculates routes. Your chosen location is sent to these services for search and routing; Waymark does not save it.
           </p>
         </aside>
 
-        <section className={`map-panel${origin ? " has-origin" : ""}`} aria-label="Walking route map">
+        <section className={`map-panel${origin ? " has-origin" : ""}`} aria-label="Route map">
           <CityMap
             origin={origin}
             destination={destination}
             route={activeRoute}
             mapStyle={mapStyle}
+            travelMode={travelMode}
           />
 
           {origin && (
             <div className="map-place-badge">
               <span className="map-place-icon"><MapPin size={15} /></span>
-              <span><strong>{origin.label}</strong><small>{activeRoute ? `Walking to ${destination?.label ?? "your destination"}` : "Your starting area"}</small></span>
+              <span><strong>{origin.label}</strong><small>{activeRoute ? `To ${destination?.label ?? "your destination"}` : "Your starting area"}</small></span>
             </div>
           )}
           {activeRoute && (
             <div className="map-route-badge">
               <Clock3 size={15} />
-              <strong>{formatWalkDuration(activeRoute.durationSeconds)}</strong>
+              <strong>{formatDuration(activeRoute.durationSeconds)}</strong>
               <span>·</span>
               <span>{formatDistance(activeRoute.distanceMeters)}</span>
               {activeRoute.isFastest && <span className="map-fastest-tag">FASTEST</span>}
             </div>
           )}
           {isCalculating && (
-            <div className="map-loading"><LoaderCircle size={16} className="spin" /> Finding your walking routes…</div>
+            <div className="map-loading"><LoaderCircle size={16} className="spin" /> Finding your routes…</div>
           )}
           <div className="map-attribution-note">
             {mapTilerKey

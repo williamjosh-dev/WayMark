@@ -150,7 +150,7 @@ a:focus-visible {
   background: rgba(220, 237, 232, 0.15);
 }
 
-.walk-mode {
+.travel-mode-badge {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -162,6 +162,49 @@ a:focus-visible {
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.09em;
+}
+
+.travel-mode-picker {
+  margin-top: 20px;
+}
+
+.travel-mode-picker > .field-label {
+  margin-bottom: 8px;
+}
+
+.travel-mode-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.travel-mode-option {
+  display: flex;
+  min-width: 0;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 7px;
+  border: 1px solid rgba(210, 231, 224, 0.11);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  color: #9eaeab;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.travel-mode-option:hover {
+  border-color: rgba(116, 212, 181, 0.35);
+  color: #d7eee5;
+}
+
+.travel-mode-option.active {
+  border-color: rgba(116, 212, 181, 0.42);
+  background: rgba(69, 168, 133, 0.14);
+  color: var(--mint);
 }
 
 .planner-layout {
@@ -1283,7 +1326,7 @@ a:focus-visible {
     display: none;
   }
 
-  .walk-mode {
+  .travel-mode-badge {
     gap: 5px;
     padding: 6px 7px;
     font-size: 7px;

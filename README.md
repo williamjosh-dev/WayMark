@@ -1,21 +1,22 @@
 # Waymark
 
-Waymark is a small walking-route planner I built for a Hack Club YSWS project. The idea is pretty simple: tell it where you are and where you wanna  go, then compare a few ways(fastest, slowest or alternative!) to make the walk.
+Waymark is a small route planner I built for a Hack Club YSWS project. The idea is pretty simple: tell it where you are and where you wanna go, choose whether you're walking, driving, or cycling, then compare a few ways to get there.
 
-Most map apps put the fastest route front and center. Waymark still shows route time and distance, but it also tries(Try doesnt always mean perfect!) to find an alternative that prefers mapped living streets. It’s a different way to think about getting around on foot—not a promise that a route will be quiet or safe.
+Waymark shows route time and distance for each travel mode. When you're walking, it also tries—not always perfectly—to find an alternative that prefers mapped living streets. It's a different way to think about getting around on foot, not a promise that a route will be quiet or safe.
 
 The app is built with Next.js, React, TypeScript, and MapLibre GL. It uses public mapping and routing services, so there’s a fair bit happening behind the scenes for what looks like a straightforward map.
 
-## Taking a walk with Waymark
+## Planning a trip with Waymark
 
 Here’s the usual flow:
 
-1. **Choose a starting point.** Use your device’s location or search for a city, street, or address. Location access is optional; you can enter a place instead.
-2. **Pick a destination.** Search for a place by name, or use one of the nearby categories: parks, shops, cafes, and offices.
-3. **Choose a route.** Waymark requests pedestrian routes and shows the available options with their estimated walking time and distance. Select an option to see it highlighted on the map.
-4. **Check the map and go.** The map shows your start, destination, and selected route so you can get a feel for the walk.
+1. **Choose how you're travelling.** Pick Walk, Car, or Cycle. Walk is selected by default.
+2. **Choose a starting point.** Use your device’s location or search for a city, street, or address. Location access is optional; you can enter a place instead.
+3. **Pick a destination.** Search for a place by name, or use one of the nearby categories: parks, shops, cafes, and offices.
+4. **Choose a route.** Waymark asks Valhalla for routes for your selected mode and shows the options with estimated travel time and distance. Select one to see it highlighted on the map.
+5. **Check the map and go.** The map shows your start, destination, and selected route.
 
-For nearby categories, Waymark searches OpenStreetMap data within about 5 km of the starting point and displays nearby matches. For routes, it asks Valhalla for a main route and alternatives, then makes a separate request that prefers mapped living streets.
+For nearby categories, Waymark searches OpenStreetMap data within about 5 km of the starting point and displays nearby matches. Valhalla uses pedestrian routing for walks, car routing for drives, and bicycle routing for cycles. Walking routes also get a separate request that prefers mapped living streets.
 
 ## About the “quieter” route
 
@@ -64,7 +65,7 @@ Without a MapTiler key, the app still uses Esri imagery, but street names may no
 - **MapTiler Streets v2** optionally provides street labels.
 - **Nominatim** handles place search and reverse geocoding (turning device coordinates into a readable place name).
 - **OpenStreetMap data through Overpass API** supplies nearby parks, shops, cafes, and offices.
-- **Valhalla** calculates pedestrian routes, route alternatives, walking times, and distances.
+- **Valhalla** calculates pedestrian, car, and bicycle routes, along with route alternatives, estimated times, and distances.
 
 These are external services, not data hosted by Waymark. Place searches, nearby searches, and route requests send the relevant query or coordinates to those providers. Waymark currently does not save your selected locations or walk history.
 
@@ -72,10 +73,10 @@ The public Nominatim, Overpass, and Valhalla endpoints have their own usage poli
 
 ## A few current limitations
 
-- The quality of search results and routes depends hevvily on the map data available for an area.(`OverPass.ts`)
+- Search and route quality depends a lot on the map data available in an area.
 - Street labels require an optional MapTiler key.
 - Nearby results and route calculations depend on public services being available.
-- The “quieter” route is based on mapped street type, not live conditions.
+- The “quieter” route is only available for walks and is based on mapped street type, not live conditions.
 - Walk history and accounts aren’t part of the app right now.
 
 This is a work in progress, so some parts may change as I keep building and testing it.
