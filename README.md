@@ -1,8 +1,8 @@
 # Waymark
 
-Waymark is a small walking-route planner I built for a Hack Club YSWS project. The idea is pretty simple: tell it where you are and where you want to go, then compare a few ways to make the walk.
+Waymark is a small walking-route planner I built for a Hack Club YSWS project. The idea is pretty simple: tell it where you are and where you wanna  go, then compare a few ways(fastest, slowest or alternative!) to make the walk.
 
-Most map apps put the fastest route front and center. Waymark still shows route time and distance, but it also tries to find an alternative that prefers mapped living streets. It’s a different way to think about getting around on foot—not a promise that a route will be quiet or safe.
+Most map apps put the fastest route front and center. Waymark still shows route time and distance, but it also tries(Try doesnt always mean perfect!) to find an alternative that prefers mapped living streets. It’s a different way to think about getting around on foot—not a promise that a route will be quiet or safe.
 
 The app is built with Next.js, React, TypeScript, and MapLibre GL. It uses public mapping and routing services, so there’s a fair bit happening behind the scenes for what looks like a straightforward map.
 
@@ -44,7 +44,7 @@ npm run build
 
 The map uses Esri World Imagery by default. Street labels can be added on top using MapTiler Streets v2.
 
-1. Create a MapTiler API key.
+1. Create a MapTiler API key. 
 2. Add it to a `.env.local` file in the project root:
 
    ```text
@@ -72,7 +72,7 @@ The public Nominatim, Overpass, and Valhalla endpoints have their own usage poli
 
 ## A few current limitations
 
-- The quality of search results and routes depends on the map data available for an area.
+- The quality of search results and routes depends hevvily on the map data available for an area.(`OverPass.ts`)
 - Street labels require an optional MapTiler key.
 - Nearby results and route calculations depend on public services being available.
 - The “quieter” route is based on mapped street type, not live conditions.
