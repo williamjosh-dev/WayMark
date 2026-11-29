@@ -677,12 +677,30 @@ a:focus-visible {
   margin-left: auto;
 }
 
-.inline-error,
 .status-message {
   margin: 8px 2px 0;
-  color: #f3a5a0;
   font-size: 10px;
   line-height: 1.55;
+}
+
+.feedback-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 8px 1px 0;
+  padding: 8px 9px;
+  border: 1px solid rgba(218, 180, 112, 0.2);
+  border-radius: 8px;
+  background: rgba(137, 101, 44, 0.12);
+  color: #d7c7a6;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.feedback-message svg {
+  flex: none;
+  margin-top: 1px;
+  color: #ddb975;
 }
 
 .status-message {

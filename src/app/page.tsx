@@ -11,6 +11,7 @@ import {
   Clock3,
   Coffee,
   Footprints,
+  Info,
   LoaderCircle,
   LocateFixed,
   MapPin,
@@ -237,8 +238,12 @@ export default function Home() {
     if (!query.trim()) {
       setIsSearching(false);
       setSearchResults([]);
-      setSearchTarget(null);
-      setSearchError(target === "origin" ? "Enter a city to use as your starting point." : "Enter a place to search.");
+      setSearchTarget(target);
+      setSearchError(
+        target === "origin"
+          ? "Add a city or address to find a starting point."
+          : "Type a place to search, or choose one of the categories below.",
+      );
       return;
     }
 
@@ -255,12 +260,18 @@ export default function Home() {
       const results = await searchPlaces(lookupQuery);
       if (requestId !== placeSearchRequestId.current) return;
       setSearchResults(results);
-      if (!results.length) setSearchError("No matching places found. Try a nearby street, business, or city.");
+      if (!results.length) {
+        setSearchError(
+          target === "origin"
+            ? "We couldn't find that starting point. Try a nearby street, city, or postcode."
+            : "No places matched that search. Try a nearby street, landmark, or city.",
+        );
+      }
     } catch (error) {
       if (requestId !== placeSearchRequestId.current) return;
       console.error("Place search failed:", error);
       setSearchResults([]);
-      setSearchError(error instanceof Error ? error.message : "Place search failed. Please try again.");
+      setSearchError("We couldn't search for places just now. Please try again in a moment.");
     } finally {
       if (requestId === placeSearchRequestId.current) setIsSearching(false);
     }
@@ -278,7 +289,7 @@ export default function Home() {
 
     if (!origin) {
       setIsSearching(false);
-      setSearchError("Choose a starting point first to find nearby places.");
+      setSearchError("Pick a starting point first and I'll look for nearby places.");
       return;
     }
 
@@ -288,13 +299,15 @@ export default function Home() {
       if (requestId !== placeSearchRequestId.current) return;
       setSearchResults(results);
       if (!results.length) {
-        setSearchError(`No nearby ${categoryLabel.toLowerCase()} found within 5 km.`);
+        setSearchError(
+          `No nearby ${categoryLabel.toLowerCase()} showed up within 5 km. Try another category or search by name.`,
+        );
       }
     } catch (error) {
       if (requestId !== placeSearchRequestId.current) return;
       console.error("Nearby place search failed:", error);
       setSearchResults([]);
-      setSearchError(error instanceof Error ? error.message : "Nearby place search failed.");
+      setSearchError("Nearby places aren't loading right now. Please try again in a moment.");
     } finally {
       if (requestId === placeSearchRequestId.current) setIsSearching(false);
     }
@@ -318,7 +331,11 @@ export default function Home() {
     } catch (error) {
       if (requestId !== routeRequestId.current) return;
       console.error("Walking route calculation failed:", error);
-      setRouteError(error instanceof Error ? error.message : "Could not calculate a walking route.");
+      setRouteError(
+        error instanceof Error && error.message.includes("No walking routes were found")
+          ? "We couldn't find a walk between those places. Try moving either point to a nearby street."
+          : "We couldn't calculate that walk just now. Please try again in a moment.",
+      );
     } finally {
       if (requestId === routeRequestId.current) setIsCalculating(false);
     }
@@ -484,7 +501,12 @@ export default function Home() {
               </>
             )}
 
-            {locationError && <p className="inline-error" role="alert">{locationError}</p>}
+            {locationError && (
+              <p className="feedback-message" role="alert">
+                <Info size={14} aria-hidden="true" />
+                <span>{locationError}</span>
+              </p>
+            )}
 
             <button
               type="button"
@@ -541,6 +563,12 @@ export default function Home() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {searchTarget === "origin" && searchError && (
+                  <p className="feedback-message" role="alert">
+                    <Info size={14} aria-hidden="true" />
+                    <span>{searchError}</span>
+                  </p>
                 )}
               </form>
             )}
@@ -632,6 +660,12 @@ export default function Home() {
                 </div>
               </div>
             )}
+            {searchTarget === "destination" && searchError && (
+              <p className="feedback-message" role="alert">
+                <Info size={14} aria-hidden="true" />
+                <span>{searchError}</span>
+              </p>
+            )}
           </section>
 
           <button
@@ -645,8 +679,12 @@ export default function Home() {
             {!isCalculating && <ArrowRight size={16} className="button-arrow" />}
           </button>
 
-          {searchError && <p className="inline-error" role="alert">{searchError}</p>}
-          {routeError && <p className="inline-error" role="alert">{routeError}</p>}
+          {routeError && (
+            <p className="feedback-message" role="alert">
+              <Info size={14} aria-hidden="true" />
+              <span>{routeError}</span>
+            </p>
+          )}
           {statusMessage && <p className="status-message" role="status">{statusMessage}</p>}
 
           <section className="route-results" aria-labelledby="route-results-title">
