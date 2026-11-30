@@ -7,12 +7,10 @@ import type { StyleSpecification } from "maplibre-gl";
 import {
   ArrowRight,
   Bike,
-  BriefcaseBusiness,
   CarFront,
   Check,
   ChevronDown,
   Clock3,
-  Coffee,
   Footprints,
   Info,
   LoaderCircle,
@@ -22,8 +20,6 @@ import {
   Route as RouteIcon,
   Search,
   ShieldCheck,
-  Store,
-  TreePine,
   X,
 } from "lucide-react";
 import { reverseGeocode, searchPlaces } from "../lib/places";
@@ -71,11 +67,11 @@ function createMapStyle(labelStyle?: StyleSpecification): StyleSpecification {
 }
 
 const destinationTypes = [
-  { label: "Parks", value: "park", Icon: TreePine },
-  { label: "Shops", value: "shop", Icon: Store },
-  { label: "Coffee", value: "cafe", Icon: Coffee },
-  { label: "Work", value: "office", Icon: BriefcaseBusiness },
-] as const satisfies readonly { label: string; value: PlaceCategory; Icon: typeof TreePine }[];
+  { label: "Parks", value: "park" },
+  { label: "Shops", value: "shop" },
+  { label: "Coffee", value: "cafe" },
+  { label: "Work", value: "office" },
+] as const satisfies readonly { label: string; value: PlaceCategory }[];
 
 const travelModes = [
   { value: "walk", label: "Walk", Icon: Footprints, routeLabel: "walking" },
@@ -302,28 +298,35 @@ export default function Home() {
     setSearchTarget("destination");
     setSearchResults([]);
     setSearchError("");
-    setStatusMessage("");
 
     if (!origin) {
       setIsSearching(false);
-      setSearchError("Pick a starting point first and I'll look for nearby places.");
+      setStatusMessage("");
+      setSearchError(`Set a starting point first to find nearby ${categoryLabel.toLowerCase()}.`);
       return;
     }
 
     setIsSearching(true);
+    setStatusMessage(`Searching for nearby ${categoryLabel.toLowerCase()}…`);
     try {
       const results = await searchNearbyPlaces(category, origin);
       if (requestId !== placeSearchRequestId.current) return;
       setSearchResults(results);
       if (!results.length) {
+        setStatusMessage("");
         setSearchError(
           `No nearby ${categoryLabel.toLowerCase()} showed up within 5 km. Try another category or search by name.`,
+        );
+      } else {
+        setStatusMessage(
+          `Found ${results.length} nearby ${categoryLabel.toLowerCase()}. Choose one to set your destination.`,
         );
       }
     } catch (error) {
       if (requestId !== placeSearchRequestId.current) return;
       console.error("Nearby place search failed:", error);
       setSearchResults([]);
+      setStatusMessage("");
       setSearchError("Nearby places aren't loading right now. Please try again in a moment.");
     } finally {
       if (requestId === placeSearchRequestId.current) setIsSearching(false);
@@ -688,6 +691,7 @@ export default function Home() {
                       setSearchTarget(null);
                       setSearchError("");
                       setRouteError("");
+                      setStatusMessage("");
                     }}
                     placeholder="Search a place, or try parks, shops, coffee, or work"
                     aria-label="Search for a place, address, or landmark"
@@ -717,9 +721,9 @@ export default function Home() {
               <div className="quick-destinations">
                 <span className="quick-label">OR PICK A CATEGORY</span>
                 <div className="destination-chips">
-                  {destinationTypes.map(({ label, value, Icon }) => (
+                  {destinationTypes.map(({ label, value }) => (
                     <button className="destination-chip" key={label} type="button" onClick={() => handleCategoryClick(value)}>
-                      <Icon size={13} /> {label}
+                      {label}
                     </button>
                   ))}
                 </div>
