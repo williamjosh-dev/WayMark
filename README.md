@@ -1,3 +1,4 @@
+<img width="1365" height="767" alt="Screenshot 2026-11-28 210709" src="https://github.com/user-attachments/assets/5215ab4f-fcdd-472d-a6fb-7ad588476bf5" />
 # Waymark
 
 Waymark is a small route planner I built for a Hack Club YSWS project. The idea is pretty simple: tell it where you are and where you wanna go, choose whether you're walking, driving, or cycling, then compare a few ways to get there.
@@ -17,7 +18,7 @@ Here’s the usual flow:
 5. **Check the map and go.** The map shows your start, destination, and selected route.
 
 For nearby categories, Waymark searches OpenStreetMap data within about 5 km of the starting point and displays nearby matches. Valhalla uses pedestrian routing for walks, car routing for drives, and bicycle routing for cycles. Walking routes also get a separate request that prefers mapped living streets.
-
+<img width="1365" height="719" alt="Screenshot 2026-11-28 210838" src="https://github.com/user-attachments/assets/39c6f2cd-2f12-4539-805c-67cf41019d33" />
 ## About the “quieter” route
 
 The living-streets option is an estimate based on map data. It prefers streets mapped as living streets; it does **not** check live traffic, noise levels, lighting, sidewalk conditions, or personal safety. A route may take longer, and it may not be available for every pair of places.
