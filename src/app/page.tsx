@@ -276,15 +276,15 @@ export default function Home() {
       if (!results.length) {
         setSearchError(
           target === "origin"
-            ? "We couldn't find that starting point. Try a nearby street, city, or postcode."
-            : "No places matched that search. Try a nearby street, landmark, or city.",
+            ? "Hmm, we couldn't find that starting point. Try a nearby street, city, or postcode."
+            : "Hmm, that place didn't come up. Try a nearby street, landmark, or city.",
         );
       }
     } catch (error) {
       if (requestId !== placeSearchRequestId.current) return;
       console.error("Place search failed:", error);
       setSearchResults([]);
-      setSearchError("We couldn't search for places just now. Please try again in a moment.");
+      setSearchError("We're having trouble searching right now. Please try again in a moment.");
     } finally {
       if (requestId === placeSearchRequestId.current) setIsSearching(false);
     }
