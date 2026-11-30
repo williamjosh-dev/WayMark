@@ -10,6 +10,7 @@ import {
   BriefcaseBusiness,
   CarFront,
   Check,
+  ChevronDown,
   Clock3,
   Coffee,
   Footprints,
@@ -155,6 +156,7 @@ export default function Home() {
   const [searchError, setSearchError] = useState("");
   const [routeError, setRouteError] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+  const [isMobilePlannerExpanded, setIsMobilePlannerExpanded] = useState(false);
 
   const activeRoute =
     routes.find((route) => route.id === selectedRouteId) ?? routes[0] ?? null;
@@ -481,7 +483,18 @@ export default function Home() {
       </header>
 
       <div className="planner-layout">
-        <aside className="planner-sidebar">
+        <aside className={`planner-sidebar${isMobilePlannerExpanded ? " is-expanded" : " is-collapsed"}`}>
+          <button
+            className="mobile-planner-toggle"
+            type="button"
+            aria-expanded={isMobilePlannerExpanded}
+            aria-controls="planner-content"
+            onClick={() => setIsMobilePlannerExpanded((expanded) => !expanded)}
+          >
+            <span>{isMobilePlannerExpanded ? "Hide planner" : "Plan a route"}</span>
+            <ChevronDown size={18} aria-hidden="true" />
+          </button>
+          <div className="planner-content" id="planner-content">
           <div className="sidebar-intro">
             <p className="overline"><activeTravelMode.Icon size={13} /> PLAN YOUR ROUTE</p>
             <h1>{travelMode === "walk" ? "A calmer way" : "A better way"}<br />to <em>get there.</em></h1>
@@ -805,6 +818,7 @@ export default function Home() {
           <p className="privacy-note">
             Esri provides imagery; MapTiler provides street labels. Nominatim and Overpass search OpenStreetMap data, and Valhalla calculates routes. Your chosen location is sent to these services for search and routing; Waymark does not save it.
           </p>
+          </div>
         </aside>
 
         <section className={`map-panel${origin ? " has-origin" : ""}`} aria-label="Route map">

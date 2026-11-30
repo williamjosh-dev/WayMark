@@ -221,14 +221,24 @@ a:focus-visible {
   display: flex;
   min-height: 0;
   flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 24px 23px 17px;
   border-right: 1px solid rgba(220, 237, 232, 0.08);
   background:
     radial-gradient(ellipse at 2% 2%, rgba(35, 91, 77, 0.13), transparent 38%),
     #111d20;
+}
+
+.planner-content {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
   scrollbar-color: #35474a transparent;
   scrollbar-width: thin;
+}
+
+.mobile-planner-toggle {
+  display: none;
 }
 
 .overline {
@@ -1236,6 +1246,10 @@ a:focus-visible {
 }
 
 @media (max-width: 760px) {
+  .waymark-app {
+    min-height: 0;
+  }
+
   .app-header {
     height: 60px;
     padding: 0 15px;
@@ -1255,7 +1269,7 @@ a:focus-visible {
     position: relative;
     display: block;
     height: calc(100dvh - 60px);
-    min-height: 520px;
+    min-height: 0;
   }
 
   .map-panel {
@@ -1265,17 +1279,58 @@ a:focus-visible {
 
   .planner-sidebar {
     position: absolute;
-    top: 10px;
-    bottom: auto;
-    left: 10px;
-    width: min(390px, calc(100vw - 20px));
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 8px;
+    display: flex;
+    width: auto;
     max-height: min(74dvh, 690px);
-    padding: 18px;
+    padding: 0;
     border: 1px solid rgba(220, 237, 232, 0.12);
-    border-radius: 16px;
+    border-radius: 17px;
     background: rgba(17, 29, 32, 0.97);
     box-shadow: 0 18px 44px rgba(20, 33, 26, 0.22);
     backdrop-filter: blur(15px);
+  }
+
+  .planner-sidebar.is-collapsed {
+    max-height: 58px;
+  }
+
+  .mobile-planner-toggle {
+    display: flex;
+    min-height: 56px;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 17px;
+    border: 0;
+    background: transparent;
+    color: #e7f2ec;
+    font-size: 13px;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mobile-planner-toggle svg {
+    color: var(--mint);
+    transition: transform 160ms ease;
+  }
+
+  .planner-sidebar.is-expanded .mobile-planner-toggle svg {
+    transform: rotate(180deg);
+  }
+
+  .planner-content {
+    padding: 0 17px 18px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .planner-sidebar.is-collapsed .planner-content {
+    display: none;
   }
 
   .sidebar-intro h1 {
@@ -1283,9 +1338,41 @@ a:focus-visible {
     font-size: 29px;
   }
 
+  .travel-mode-picker {
+    margin-top: 17px;
+  }
+
+  .travel-mode-option {
+    min-height: 44px;
+    font-size: 11px;
+  }
+
   .start-section,
   .destination-section {
     margin-top: 16px;
+  }
+
+  .use-location-button,
+  .find-route-button {
+    min-height: 46px;
+  }
+
+  .destination-input-wrap {
+    min-height: 46px;
+  }
+
+  .other-city-toggle {
+    min-height: 40px;
+  }
+
+  .destination-chip {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 10px;
+  }
+
+  .route-option {
+    min-height: 64px;
   }
 
   .route-results {
@@ -1293,15 +1380,13 @@ a:focus-visible {
   }
 
   .map-place-badge {
-    top: auto;
-    bottom: 17px;
+    top: 12px;
     left: 13px;
     max-width: calc(100% - 27px);
   }
 
   .map-route-badge {
-    top: auto;
-    bottom: 75px;
+    top: 68px;
     left: 13px;
   }
 
@@ -1311,14 +1396,22 @@ a:focus-visible {
   }
 
   .map-empty-card {
-    margin-top: 62vh;
+    margin-top: 0;
+  }
+
+  .map-empty {
+    align-items: start;
+    padding: clamp(24px, 8vh, 68px) 12px 0;
   }
 }
 
 @media (max-width: 430px) {
   .header-location {
+    min-width: 0;
+    flex: 1;
     margin-left: auto;
-    margin-right: 10px;
+    margin-right: 8px;
+    max-width: none;
   }
 
   .header-location > span:nth-of-type(1),
@@ -1326,13 +1419,19 @@ a:focus-visible {
     display: none;
   }
 
+  .header-location > span:last-child {
+    min-width: 0;
+  }
+
   .travel-mode-badge {
     gap: 5px;
+    flex: none;
     padding: 6px 7px;
     font-size: 7px;
   }
 
   .wordmark {
+    flex: none;
     gap: 7px;
     font-size: 15px;
   }
@@ -1343,11 +1442,12 @@ a:focus-visible {
   }
 
   .planner-sidebar {
-    top: 8px;
-    left: 8px;
-    width: calc(100vw - 16px);
-    max-height: min(78dvh, 690px);
-    padding: 15px;
+    max-height: min(76dvh, 690px);
+  }
+
+  .planner-content {
+    padding-right: 14px;
+    padding-left: 14px;
   }
 
   .sidebar-intro h1 {
